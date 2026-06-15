@@ -149,7 +149,14 @@ if (!data.leaders.some(leader => leader.id === leaderId))
 
 **第四步：逐行商品校验与库存检查**
 
-遍历 `payload.items`，对每一行执行：
+遍历 `payload.items`，对每一行首先执行类型转换（与前文参数类型描述保持一致：前端已转为 Number，后端仍做防御性转换）：
+
+```javascript
+const productId = Number(item.productId);
+const quantity = Number(item.quantity);
+```
+
+然后执行以下校验：
 
 | 校验项 | 条件 | 异常信息 |
 |--------|------|---------|
@@ -198,7 +205,7 @@ data.orders.unshift(order);
 字段校验 → 订单行校验 → 团长校验 → 逐行商品+库存校验 → 全量库存扣减 → 订单写入 → 数据持久化 → 返回
 ```
 
-库存扣减**先于**订单写入执行，且两者在同一内存对象上操作，最后由一次 `writeData` 原子性写回文件。
+库存扣减**先于**订单写入执行，且两者在同一内存对象上操作；内存修改完成后，由一次 `writeData` 调用尝试将全量数据写回文件。需要注意，该文件写回操作**并不具备原子性**（详见第五节并发边界问题分析）。
 
 ---
 
