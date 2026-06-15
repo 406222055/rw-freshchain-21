@@ -73,8 +73,8 @@ node server.js
 
 1. **阻止默认提交**：`event.preventDefault()`
 2. **组装 payload**：
-   - `formPayload(form)` 提取表单固定字段（leaderId、customerName、customerPhone、pickupTime）
-   - `collectOrderItems()` 遍历所有 `.order-line` 元素，提取 `{ productId: Number, quantity: Number }` 数组
+   - `formPayload(form)` 提取表单固定字段（leaderId、customerName、customerPhone、pickupTime），**全部为字符串类型**（来自 `FormData`）
+   - `collectOrderItems()` 遍历所有 `.order-line` 元素，提取 `{ productId: Number, quantity: Number }` 数组，**显式做了 `Number()` 转换**
    - 合并为 `{ ...formPayload, items: collectOrderItems() }`
 3. **发送请求**：`POST /api/orders`，Content-Type 为 `application/json`
 4. **成功处理**：重置表单、清空商品行、重新添加一行、调用 `loadData()` 刷新全局状态、弹出"订单已提交"提示
@@ -95,7 +95,16 @@ node server.js
 }
 ```
 
-> 注意：`leaderId` 和 `productId`/`quantity` 在前端为字符串（来自表单），后端在 `createOrder` 中统一做 `Number()` 转换。
+| 字段 | 路径 | 前端实际类型 | 说明 |
+|------|------|------------|------|
+| leaderId | payload.leaderId | String | 来自 `<select>` 的 value，FormData 原样返回 |
+| customerName | payload.customerName | String | 来自 `<input>` 的 value |
+| customerPhone | payload.customerPhone | String | 来自 `<input>` 的 value |
+| pickupTime | payload.pickupTime | String | 来自 `<input>` 的 value |
+| productId | payload.items[].productId | Number | `collectOrderItems` 中通过 `Number()` 显式转换 |
+| quantity | payload.items[].quantity | Number | `collectOrderItems` 中通过 `Number()` 显式转换 |
+
+> 后端在 `createOrder` 中对 `leaderId` 做 `Number(payload.leaderId)` 转换；而 `productId` 和 `quantity` 在前端已转为数字，后端直接使用。
 
 ---
 
